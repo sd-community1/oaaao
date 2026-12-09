@@ -1,27 +1,21 @@
 --[[
     ====================================================================
-    NOVA UI — Complete Single-File Library + Live Demo (Mobile & PC)
+    NOVA UI v2.0 — Luxury Dark Interface Library (Mobile & PC)
     ====================================================================
 ]]
 
 local function Log(tag, msg)
     local line = string.format("[NovaUI][%s] %s", tostring(tag), tostring(msg))
-    if tag == "ERROR" or tag == "WARN" then
-        warn(line)
-    else
-        print(line)
-    end
+    if tag == "ERROR" or tag == "WARN" then warn(line) else print(line) end
 end
 
-Log("INIT", "Loading Nova UI...")
-
 local Nova = {
-    Version = "1.0.2",
+    Version = "2.0.0",
     Name = "Nova UI",
     Flags = {},
     Windows = {},
     ThemeRegistry = {},
-    CurrentTheme = "Dark",
+    CurrentTheme = "Obsidian",
     CustomAccent = nil,
     Connections = {},
     _Setters = {},
@@ -29,7 +23,7 @@ local Nova = {
 }
 
 --// ====================================================================
---// 1. SERVICES & COMPATIBILITY LAYER
+--// 1. SERVICES & COMPATIBILITY
 --// ====================================================================
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -39,31 +33,23 @@ local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 local MemoryStorage = {}
-
 local Compat = {}
 
 function Compat.GetGuiParent()
     if typeof(gethui) == "function" then
         local ok, res = pcall(gethui)
-        if ok and typeof(res) == "Instance" then
-            return res
-        end
+        if ok and typeof(res) == "Instance" then return res end
     end
-
     local okCore = pcall(function()
-        local probe = Instance.new("ScreenGui")
-        probe.Name = "__NovaProbe"
-        probe.Parent = CoreGui
-        probe:Destroy()
+        local p = Instance.new("ScreenGui")
+        p.Name = "__NovaProbe"
+        p.Parent = CoreGui
+        p:Destroy()
     end)
-    if okCore then
-        return CoreGui
-    end
-
+    if okCore then return CoreGui end
     if LocalPlayer then
         return LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
     end
-
     return CoreGui
 end
 
@@ -76,154 +62,121 @@ function Compat.ProtectGui(gui)
 end
 
 function Compat.HasFileSystem()
-    return typeof(writefile) == "function"
-        and typeof(readfile) == "function"
-        and typeof(isfile) == "function"
+    return typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function"
 end
 
 function Compat.EnsureFolder(folderName)
     if typeof(isfolder) == "function" and typeof(makefolder) == "function" then
         local ok, exists = pcall(isfolder, folderName)
-        if ok and not exists then
-            pcall(makefolder, folderName)
-        end
+        if ok and not exists then pcall(makefolder, folderName) end
     end
 end
 
 function Compat.SaveData(path, content)
-    if Compat.HasFileSystem() then
-        local ok = pcall(writefile, path, content)
-        if ok then return true end
-    end
+    if Compat.HasFileSystem() and pcall(writefile, path, content) then return true end
     MemoryStorage[path] = content
     return true
 end
 
 function Compat.LoadData(path)
     if Compat.HasFileSystem() then
-        local okExists, exists = pcall(isfile, path)
-        if okExists and exists then
-            local okRead, data = pcall(readfile, path)
-            if okRead then return data end
+        local okE, exists = pcall(isfile, path)
+        if okE and exists then
+            local okR, data = pcall(readfile, path)
+            if okR then return data end
         end
     end
     return MemoryStorage[path]
 end
 
-function Compat.ResolveAsset(source)
-    if typeof(source) ~= "string" or source == "" then return "" end
-    if string.sub(source, 1, 13) == "rbxassetid://"
-        or string.sub(source, 1, 11) == "rbxthumb://"
-        or string.sub(source, 1, 10) == "rbxasset://" then
-        return source
-    end
-    if tonumber(source) then
-        return "rbxassetid://" .. source
-    end
-    if typeof(getcustomasset) == "function" and Compat.HasFileSystem() and string.sub(source, 1, 4) == "http" then
-        local okHttp, body = pcall(function() return game:HttpGet(source) end)
-        if okHttp and typeof(body) == "string" and #body > 0 then
-            Compat.EnsureFolder("NovaUI_Cache")
-            local fileName = "NovaUI_Cache/" .. HttpService:GenerateGUID(false) .. ".png"
-            if pcall(writefile, fileName, body) then
-                local okAsset, assetId = pcall(getcustomasset, fileName)
-                if okAsset and typeof(assetId) == "string" then
-                    return assetId
-                end
-            end
-        end
-    end
-    return ""
-end
-
 --// ====================================================================
---// 2. THEME SYSTEM
+--// 2. LUXURY THEMES
 --// ====================================================================
 Nova.Themes = {
-    Dark = {
-        Background  = Color3.fromRGB(13, 14, 18),
-        Sidebar     = Color3.fromRGB(17, 19, 25),
-        Surface     = Color3.fromRGB(22, 24, 32),
-        Card        = Color3.fromRGB(28, 31, 41),
-        CardHover   = Color3.fromRGB(35, 39, 52),
-        Border      = Color3.fromRGB(46, 51, 68),
-        Accent      = Color3.fromRGB(124, 92, 255),
-        AccentHover = Color3.fromRGB(142, 114, 255),
+    Obsidian = {
+        Background  = Color3.fromRGB(10, 11, 16),
+        Sidebar     = Color3.fromRGB(14, 15, 22),
+        Surface     = Color3.fromRGB(18, 20, 29),
+        Card        = Color3.fromRGB(24, 27, 38),
+        CardHover   = Color3.fromRGB(31, 35, 49),
+        Border      = Color3.fromRGB(44, 49, 68),
+        Accent      = Color3.fromRGB(130, 95, 255),
+        AccentHover = Color3.fromRGB(150, 120, 255),
         AccentText  = Color3.fromRGB(255, 255, 255),
-        Text        = Color3.fromRGB(240, 242, 248),
-        SubText     = Color3.fromRGB(152, 160, 180),
-        MutedText   = Color3.fromRGB(105, 112, 132),
-        Success     = Color3.fromRGB(46, 204, 113),
-        Warning     = Color3.fromRGB(245, 166, 35),
-        Danger      = Color3.fromRGB(235, 87, 87),
-        Info        = Color3.fromRGB(66, 153, 225),
-        ToggleOff   = Color3.fromRGB(52, 57, 74),
-        InputBg     = Color3.fromRGB(18, 20, 27),
+        Text        = Color3.fromRGB(244, 246, 252),
+        SubText     = Color3.fromRGB(155, 163, 185),
+        MutedText   = Color3.fromRGB(98, 106, 128),
+        Success     = Color3.fromRGB(52, 211, 153),
+        Warning     = Color3.fromRGB(251, 191, 36),
+        Danger      = Color3.fromRGB(248, 113, 113),
+        Info        = Color3.fromRGB(96, 165, 250),
+        ToggleOff   = Color3.fromRGB(46, 51, 68),
+        InputBg     = Color3.fromRGB(13, 15, 21),
     },
     Midnight = {
-        Background  = Color3.fromRGB(9, 12, 18),
-        Sidebar     = Color3.fromRGB(13, 17, 26),
-        Surface     = Color3.fromRGB(18, 23, 35),
-        Card        = Color3.fromRGB(24, 30, 46),
-        CardHover   = Color3.fromRGB(31, 39, 58),
-        Border      = Color3.fromRGB(42, 53, 78),
-        Accent      = Color3.fromRGB(59, 130, 246),
-        AccentHover = Color3.fromRGB(96, 165, 250),
+        Background  = Color3.fromRGB(8, 11, 18),
+        Sidebar     = Color3.fromRGB(11, 15, 24),
+        Surface     = Color3.fromRGB(15, 20, 32),
+        Card        = Color3.fromRGB(21, 28, 44),
+        CardHover   = Color3.fromRGB(28, 37, 56),
+        Border      = Color3.fromRGB(40, 52, 78),
+        Accent      = Color3.fromRGB(56, 189, 248),
+        AccentHover = Color3.fromRGB(103, 210, 255),
         AccentText  = Color3.fromRGB(255, 255, 255),
-        Text        = Color3.fromRGB(238, 244, 255),
+        Text        = Color3.fromRGB(240, 247, 255),
         SubText     = Color3.fromRGB(148, 163, 184),
-        MutedText   = Color3.fromRGB(100, 116, 139),
-        Success     = Color3.fromRGB(34, 197, 94),
-        Warning     = Color3.fromRGB(234, 179, 8),
-        Danger      = Color3.fromRGB(239, 68, 68),
+        MutedText   = Color3.fromRGB(94, 110, 134),
+        Success     = Color3.fromRGB(52, 211, 153),
+        Warning     = Color3.fromRGB(251, 191, 36),
+        Danger      = Color3.fromRGB(248, 113, 113),
         Info        = Color3.fromRGB(56, 189, 248),
-        ToggleOff   = Color3.fromRGB(48, 59, 82),
-        InputBg     = Color3.fromRGB(14, 18, 28),
+        ToggleOff   = Color3.fromRGB(42, 54, 78),
+        InputBg     = Color3.fromRGB(10, 14, 22),
     },
     Crimson = {
-        Background  = Color3.fromRGB(15, 11, 13),
-        Sidebar     = Color3.fromRGB(21, 15, 18),
-        Surface     = Color3.fromRGB(28, 20, 24),
-        Card        = Color3.fromRGB(36, 25, 30),
-        CardHover   = Color3.fromRGB(46, 32, 38),
-        Border      = Color3.fromRGB(64, 42, 50),
-        Accent      = Color3.fromRGB(225, 65, 95),
-        AccentHover = Color3.fromRGB(244, 88, 116),
+        Background  = Color3.fromRGB(14, 10, 13),
+        Sidebar     = Color3.fromRGB(19, 13, 17),
+        Surface     = Color3.fromRGB(25, 17, 22),
+        Card        = Color3.fromRGB(33, 22, 28),
+        CardHover   = Color3.fromRGB(43, 29, 37),
+        Border      = Color3.fromRGB(64, 41, 52),
+        Accent      = Color3.fromRGB(244, 63, 94),
+        AccentHover = Color3.fromRGB(251, 113, 133),
         AccentText  = Color3.fromRGB(255, 255, 255),
-        Text        = Color3.fromRGB(248, 240, 242),
-        SubText     = Color3.fromRGB(184, 152, 160),
-        MutedText   = Color3.fromRGB(132, 102, 110),
-        Success     = Color3.fromRGB(46, 204, 113),
-        Warning     = Color3.fromRGB(245, 166, 35),
-        Danger      = Color3.fromRGB(235, 87, 87),
-        Info        = Color3.fromRGB(66, 153, 225),
-        ToggleOff   = Color3.fromRGB(70, 48, 56),
-        InputBg     = Color3.fromRGB(20, 14, 17),
+        Text        = Color3.fromRGB(252, 242, 245),
+        SubText     = Color3.fromRGB(185, 152, 162),
+        MutedText   = Color3.fromRGB(128, 98, 108),
+        Success     = Color3.fromRGB(52, 211, 153),
+        Warning     = Color3.fromRGB(251, 191, 36),
+        Danger      = Color3.fromRGB(248, 113, 113),
+        Info        = Color3.fromRGB(96, 165, 250),
+        ToggleOff   = Color3.fromRGB(66, 44, 54),
+        InputBg     = Color3.fromRGB(17, 12, 15),
     },
     Light = {
-        Background  = Color3.fromRGB(242, 244, 248),
-        Sidebar     = Color3.fromRGB(234, 237, 243),
+        Background  = Color3.fromRGB(240, 242, 247),
+        Sidebar     = Color3.fromRGB(232, 235, 242),
         Surface     = Color3.fromRGB(255, 255, 255),
-        Card        = Color3.fromRGB(248, 249, 252),
-        CardHover   = Color3.fromRGB(238, 241, 247),
-        Border      = Color3.fromRGB(214, 220, 230),
+        Card        = Color3.fromRGB(246, 248, 252),
+        CardHover   = Color3.fromRGB(236, 240, 248),
+        Border      = Color3.fromRGB(212, 218, 230),
         Accent      = Color3.fromRGB(109, 40, 217),
         AccentHover = Color3.fromRGB(124, 58, 237),
         AccentText  = Color3.fromRGB(255, 255, 255),
-        Text        = Color3.fromRGB(24, 27, 36),
+        Text        = Color3.fromRGB(20, 24, 34),
         SubText     = Color3.fromRGB(92, 100, 118),
-        MutedText   = Color3.fromRGB(138, 146, 164),
-        Success     = Color3.fromRGB(22, 163, 74),
+        MutedText   = Color3.fromRGB(140, 148, 166),
+        Success     = Color3.fromRGB(16, 185, 129),
         Warning     = Color3.fromRGB(217, 119, 6),
         Danger      = Color3.fromRGB(220, 38, 38),
         Info        = Color3.fromRGB(37, 99, 235),
         ToggleOff   = Color3.fromRGB(196, 203, 216),
-        InputBg     = Color3.fromRGB(238, 240, 245),
+        InputBg     = Color3.fromRGB(236, 239, 246),
     }
 }
 
 function Nova:GetTheme()
-    local base = self.Themes[self.CurrentTheme] or self.Themes.Dark
+    local base = self.Themes[self.CurrentTheme] or self.Themes.Obsidian
     if self.CustomAccent then
         local copy = {}
         for k, v in pairs(base) do copy[k] = v end
@@ -239,7 +192,7 @@ function Nova:GetTheme()
 end
 
 --// ====================================================================
---// 3. ANIMATION & UTILITIES
+--// 3. UI & VECTOR HELPERS
 --// ====================================================================
 local function Tween(instance, duration, props, style, direction)
     if not instance or not instance.Parent then return nil end
@@ -326,6 +279,15 @@ local function AddStroke(parent, themeKey, thickness, transparency)
     return stroke
 end
 
+local function AddGradientSheen(parent, rotation, topAlpha, botAlpha)
+    return Create("UIGradient", {
+        Rotation = rotation or 90,
+        Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(220, 224, 235)),
+        Transparency = NumberSequence.new(topAlpha or 0, botAlpha or 0.08),
+        Parent = parent
+    })
+end
+
 local function AddPadding(parent, top, right, bottom, left)
     return Create("UIPadding", {
         PaddingTop = UDim.new(0, top or 8),
@@ -334,6 +296,61 @@ local function AddPadding(parent, top, right, bottom, left)
         PaddingLeft = UDim.new(0, left or right or top or 8),
         Parent = parent
     })
+end
+
+-- Crisp Vector Icons drawn with Frames (Zero blurry/broken Unicode)
+local function DrawVectorIcon(parent, kind, themeKey)
+    local holder = Create("Frame", {
+        Size = UDim2.fromOffset(14, 14),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Parent = parent
+    })
+    if kind == "Close" then
+        for _, rot in ipairs({ 45, -45 }) do
+            local bar = Create("Frame", {
+                Size = UDim2.fromOffset(12, 1.8),
+                Position = UDim2.new(0.5, 0, 0.5, 0),
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Rotation = rot,
+                BorderSizePixel = 0,
+                Parent = holder
+            })
+            BindTheme(bar, "BackgroundColor3", themeKey or "SubText")
+            AddCorner(bar, 1)
+        end
+    elseif kind == "Minimize" then
+        local bar = Create("Frame", {
+            Size = UDim2.fromOffset(10, 1.8),
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BorderSizePixel = 0,
+            Parent = holder
+        })
+        BindTheme(bar, "BackgroundColor3", themeKey or "SubText")
+        AddCorner(bar, 1)
+    elseif kind == "Info" then
+        local dot = Create("Frame", {
+            Size = UDim2.fromOffset(2, 2),
+            Position = UDim2.new(0.5, 0, 0, 2),
+            AnchorPoint = Vector2.new(0.5, 0),
+            BorderSizePixel = 0,
+            Parent = holder
+        })
+        BindTheme(dot, "BackgroundColor3", themeKey or "SubText")
+        AddCorner(dot, 1)
+        local stem = Create("Frame", {
+            Size = UDim2.fromOffset(2, 6),
+            Position = UDim2.new(0.5, 0, 0, 6),
+            AnchorPoint = Vector2.new(0.5, 0),
+            BorderSizePixel = 0,
+            Parent = holder
+        })
+        BindTheme(stem, "BackgroundColor3", themeKey or "SubText")
+        AddCorner(stem, 1)
+    end
+    return holder
 end
 
 local function RoundNumber(num, decimals)
@@ -360,28 +377,14 @@ local function HexToColor(hex)
     return nil
 end
 
-local IconGlyphs = {
-    home = "⌂", settings = "⚙", user = "👤", shield = "🛡",
-    sliders = "🎛", code = "⌨", info = "ℹ", star = "★",
-    folder = "📁", search = "🔍", bell = "🔔", palette = "🎨",
-    eye = "👁", zap = "⚡", layers = "◫",
-}
-
-local function ResolveIcon(icon)
-    if typeof(icon) ~= "string" then return "" end
-    return IconGlyphs[string.lower(icon)] or icon
-end
-
 local function GetViewport()
     local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-    if vp.X < 100 or vp.Y < 100 then
-        return Vector2.new(1280, 720)
-    end
+    if vp.X < 100 or vp.Y < 100 then return Vector2.new(1280, 720) end
     return vp
 end
 
 --// ====================================================================
---// 4. GLOBAL OVERLAY (NOTIFICATIONS, TOASTS, TOOLTIPS)
+--// 4. GLOBAL OVERLAY (NOTIFICATIONS & TOASTS)
 --// ====================================================================
 local GlobalGui = Create("ScreenGui", {
     Name = "NovaUI_Overlay",
@@ -394,8 +397,7 @@ local GlobalGui = Create("ScreenGui", {
 Compat.ProtectGui(GlobalGui)
 
 local NotifyContainer = Create("Frame", {
-    Name = "Notifications",
-    Size = UDim2.new(0, 300, 1, -24),
+    Size = UDim2.new(0, 280, 1, -20),
     Position = UDim2.new(1, -12, 1, -12),
     AnchorPoint = Vector2.new(1, 1),
     BackgroundTransparency = 1,
@@ -410,9 +412,8 @@ Create("UIListLayout", {
 })
 
 local ToastContainer = Create("Frame", {
-    Name = "Toasts",
-    Size = UDim2.new(0, 340, 0, 180),
-    Position = UDim2.new(0.5, 0, 0, 16),
+    Size = UDim2.new(0, 320, 0, 140),
+    Position = UDim2.new(0.5, 0, 0, 14),
     AnchorPoint = Vector2.new(0.5, 0),
     BackgroundTransparency = 1,
     Parent = GlobalGui
@@ -421,70 +422,16 @@ Create("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder,
     VerticalAlignment = Enum.VerticalAlignment.Top,
     HorizontalAlignment = Enum.HorizontalAlignment.Center,
-    Padding = UDim.new(0, 8),
+    Padding = UDim.new(0, 6),
     Parent = ToastContainer
 })
-
-local TooltipFrame = Create("Frame", {
-    Name = "Tooltip",
-    Size = UDim2.new(0, 0, 0, 28),
-    AutomaticSize = Enum.AutomaticSize.X,
-    Visible = false,
-    ZIndex = 200,
-    Parent = GlobalGui
-})
-BindTheme(TooltipFrame, "BackgroundColor3", "Card")
-AddCorner(TooltipFrame, 6)
-AddStroke(TooltipFrame, "Border", 1)
-AddPadding(TooltipFrame, 4, 10, 4, 10)
-
-local TooltipLabel = Create("TextLabel", {
-    Size = UDim2.new(0, 0, 1, 0),
-    AutomaticSize = Enum.AutomaticSize.X,
-    BackgroundTransparency = 1,
-    Font = Enum.Font.GothamMedium,
-    TextSize = 12,
-    Text = "",
-    ZIndex = 201,
-    Parent = TooltipFrame
-})
-BindTheme(TooltipLabel, "TextColor3", "Text")
-
-local ActiveTooltipTarget = nil
-local function AttachTooltip(target, text)
-    if not text or text == "" then return end
-    target.MouseEnter:Connect(function()
-        ActiveTooltipTarget = target
-        TooltipLabel.Text = text
-        TooltipFrame.Visible = true
-    end)
-    target.MouseLeave:Connect(function()
-        if ActiveTooltipTarget == target then
-            ActiveTooltipTarget = nil
-            TooltipFrame.Visible = false
-        end
-    end)
-end
-
-table.insert(Nova.Connections, UserInputService.InputChanged:Connect(function(input)
-    if ActiveTooltipTarget and TooltipFrame.Visible and input.UserInputType == Enum.UserInputType.MouseMovement then
-        local pos = UserInputService:GetMouseLocation()
-        local vp = GetViewport()
-        local w = TooltipFrame.AbsoluteSize.X
-        local h = TooltipFrame.AbsoluteSize.Y
-        TooltipFrame.Position = UDim2.fromOffset(
-            math.clamp(pos.X + 14, 8, vp.X - w - 8),
-            math.clamp(pos.Y + 18, 8, vp.Y - h - 8)
-        )
-    end
-end))
 
 function Nova:Notify(opts)
     if self.Destroyed then return end
     opts = opts or {}
     local title = opts.Title or "Notification"
     local desc = opts.Description or ""
-    local duration = opts.Duration or 3.5
+    local duration = opts.Duration or 3
     local nType = opts.Type or "Info"
 
     local accentKey = "Accent"
@@ -512,8 +459,8 @@ function Nova:Notify(opts)
     AddStroke(card, "Border", 1)
 
     local bar = Create("Frame", {
-        Size = UDim2.new(0, 4, 1, -16),
-        Position = UDim2.new(0, 8, 0, 8),
+        Size = UDim2.new(0, 3, 1, -14),
+        Position = UDim2.new(0, 8, 0, 7),
         BorderSizePixel = 0,
         Parent = card
     })
@@ -521,24 +468,20 @@ function Nova:Notify(opts)
     AddCorner(bar, 2)
 
     local content = Create("Frame", {
-        Size = UDim2.new(1, -24, 0, 0),
-        Position = UDim2.new(0, 20, 0, 0),
+        Size = UDim2.new(1, -22, 0, 0),
+        Position = UDim2.new(0, 18, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         Parent = card
     })
-    AddPadding(content, 10, 12, 12, 4)
-    Create("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 3),
-        Parent = content
-    })
+    AddPadding(content, 9, 10, 11, 4)
+    Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = content })
 
     local titleLbl = Create("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 18),
+        Size = UDim2.new(1, 0, 0, 16),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
-        TextSize = 13,
+        TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
         Text = title,
         Parent = content
@@ -551,7 +494,7 @@ function Nova:Notify(opts)
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
             Font = Enum.Font.Gotham,
-            TextSize = 12,
+            TextSize = 11,
             TextWrapped = true,
             TextXAlignment = Enum.TextXAlignment.Left,
             Text = desc,
@@ -560,28 +503,20 @@ function Nova:Notify(opts)
         BindTheme(descLbl, "TextColor3", "SubText")
     end
 
-    local progressBg = Create("Frame", {
+    local progressFill = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 2),
         Position = UDim2.new(0, 0, 1, -2),
         BorderSizePixel = 0,
-        BackgroundTransparency = 0.7,
         Parent = card
-    })
-    BindTheme(progressBg, "BackgroundColor3", "Border")
-
-    local progressFill = Create("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BorderSizePixel = 0,
-        Parent = progressBg
     })
     BindTheme(progressFill, "BackgroundColor3", accentKey)
 
-    Tween(card, 0.28, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-    Tween(progressFill, duration, { Size = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Linear)
+    Tween(card, 0.25, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    Tween(progressFill, duration, { Size = UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Linear)
 
     task.delay(duration, function()
         if card and card.Parent then
-            local tw = Tween(card, 0.22, { Position = UDim2.new(1, 40, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            local tw = Tween(card, 0.2, { Position = UDim2.new(1, 40, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
             if tw then tw.Completed:Wait() end
             if holder and holder.Parent then holder:Destroy() end
         end
@@ -591,41 +526,41 @@ end
 function Nova:Toast(opts)
     if self.Destroyed then return end
     opts = opts or {}
-    local msg = opts.Message or opts.Text or "Action completed"
-    local duration = opts.Duration or 2.5
+    local msg = opts.Message or opts.Text or "Done"
+    local duration = opts.Duration or 2.2
 
     local pill = Create("Frame", {
-        Size = UDim2.new(0, 0, 0, 34),
+        Size = UDim2.new(0, 0, 0, 30),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
         Parent = ToastContainer
     })
     BindTheme(pill, "BackgroundColor3", "Card")
-    AddCorner(pill, 17)
-    local stroke = AddStroke(pill, "Border", 1, 1)
-    AddPadding(pill, 0, 16, 0, 16)
+    AddCorner(pill, 15)
+    local stroke = AddStroke(pill, "Accent", 1, 1)
+    AddPadding(pill, 0, 14, 0, 14)
 
     local lbl = Create("TextLabel", {
         Size = UDim2.new(0, 0, 1, 0),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 13,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
         Text = msg,
         TextTransparency = 1,
         Parent = pill
     })
     BindTheme(lbl, "TextColor3", "Text")
 
-    Tween(pill, 0.2, { BackgroundTransparency = 0 })
-    Tween(stroke, 0.2, { Transparency = 0 })
-    Tween(lbl, 0.2, { TextTransparency = 0 })
+    Tween(pill, 0.18, { BackgroundTransparency = 0.05 })
+    Tween(stroke, 0.18, { Transparency = 0.35 })
+    Tween(lbl, 0.18, { TextTransparency = 0 })
 
     task.delay(duration, function()
         if pill and pill.Parent then
-            Tween(pill, 0.2, { BackgroundTransparency = 1 })
-            Tween(stroke, 0.2, { Transparency = 1 })
-            local tw = Tween(lbl, 0.2, { TextTransparency = 1 })
+            Tween(pill, 0.18, { BackgroundTransparency = 1 })
+            Tween(stroke, 0.18, { Transparency = 1 })
+            local tw = Tween(lbl, 0.18, { TextTransparency = 1 })
             if tw then tw.Completed:Wait() end
             if pill and pill.Parent then pill:Destroy() end
         end
@@ -637,9 +572,7 @@ function Nova:Destroy()
     for _, win in ipairs(self.Windows) do
         if win and win.Destroy then pcall(function() win:Destroy() end) end
     end
-    for _, conn in ipairs(self.Connections) do
-        pcall(function() conn:Disconnect() end)
-    end
+    for _, conn in ipairs(self.Connections) do pcall(function() conn:Disconnect() end) end
     self.Connections = {}
     self.Windows = {}
     if GlobalGui and GlobalGui.Parent then GlobalGui:Destroy() end
@@ -652,10 +585,10 @@ function Nova:CreateWindow(opts)
     opts = opts or {}
     local title = opts.Title or "Nova UI"
     local subtitle = opts.Subtitle or "Premium Interface"
-    local defaultTheme = opts.Theme or "Dark"
+    local defaultTheme = opts.Theme or "Obsidian"
     local toggleKey = opts.ToggleKey or Enum.KeyCode.RightControl
-    local defaultSize = opts.Size or Vector2.new(600, 400)
-    local minSize = opts.MinSize or Vector2.new(360, 260)
+    local defaultSize = opts.Size or Vector2.new(560, 320)
+    local minSize = opts.MinSize or Vector2.new(380, 260)
 
     if self.Themes[defaultTheme] then self.CurrentTheme = defaultTheme end
     if opts.Accent then self.CustomAccent = opts.Accent end
@@ -671,7 +604,6 @@ function Nova:CreateWindow(opts)
     Compat.ProtectGui(Screen)
 
     local OverlayLayer = Create("Frame", {
-        Name = "OverlayLayer",
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         ZIndex = 50,
@@ -681,7 +613,7 @@ function Nova:CreateWindow(opts)
     local vp = GetViewport()
     local initW = math.clamp(defaultSize.X, minSize.X, vp.X - 24)
     local initH = math.clamp(defaultSize.Y, minSize.Y, vp.Y - 24)
-    local sidebarWidth = (vp.X < 800) and 146 or 178
+    local sidebarWidth = (vp.X < 800) and 136 or 166
 
     local MainFrame = Create("Frame", {
         Name = "MainWindow",
@@ -691,28 +623,41 @@ function Nova:CreateWindow(opts)
         Parent = Screen
     })
     BindTheme(MainFrame, "BackgroundColor3", "Background")
-    AddCorner(MainFrame, 12)
-    AddStroke(MainFrame, "Border", 1)
+    AddCorner(MainFrame, 14)
 
-    local WinScale = Create("UIScale", { Scale = 0.94, Parent = MainFrame })
-    Tween(WinScale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    local MainStroke = AddStroke(MainFrame, "Border", 1.2)
+    Create("UIGradient", {
+        Rotation = 135,
+        Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 135, 160)),
+        Parent = MainStroke
+    })
 
-    -- Floating Toggle Pill (Great for Mobile / Touch)
+    local WinScale = Create("UIScale", { Scale = 0.93, Parent = MainFrame })
+    Tween(WinScale, 0.24, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+    -- Sleek Floating Glass Pill Button (for Mobile & Quick Toggle)
     local FloatBtn = Create("TextButton", {
-        Name = "NovaFloatToggle",
-        Size = UDim2.fromOffset(38, 38),
-        Position = UDim2.new(0, 14, 0.5, -19),
+        Size = UDim2.fromOffset(40, 40),
+        Position = UDim2.new(0, 14, 0.5, -20),
         AutoButtonColor = false,
-        Font = Enum.Font.GothamBold,
-        TextSize = 16,
-        Text = "N",
+        Text = "",
         ZIndex = 90,
         Parent = Screen
     })
-    BindTheme(FloatBtn, "BackgroundColor3", "Accent")
-    BindTheme(FloatBtn, "TextColor3", "AccentText")
-    AddCorner(FloatBtn, 19)
-    AddStroke(FloatBtn, "Border", 1.5)
+    BindTheme(FloatBtn, "BackgroundColor3", "Surface")
+    AddCorner(FloatBtn, 12)
+    AddStroke(FloatBtn, "Accent", 1.5, 0.2)
+
+    local FloatDiamond = Create("Frame", {
+        Size = UDim2.fromOffset(14, 14),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Rotation = 45,
+        BorderSizePixel = 0,
+        Parent = FloatBtn
+    })
+    BindTheme(FloatDiamond, "BackgroundColor3", "Accent")
+    AddCorner(FloatDiamond, 3)
 
     local WinConnections = {}
     local function TrackWinConn(conn)
@@ -741,14 +686,25 @@ function Nova:CreateWindow(opts)
         end
     end
 
-    --// Topbar
+    --// Topbar with Ambient Accent Wash
     local Topbar = Create("Frame", {
-        Name = "Topbar",
-        Size = UDim2.new(1, 0, 0, 48),
+        Size = UDim2.new(1, 0, 0, 46),
         BorderSizePixel = 0,
         Parent = MainFrame
     })
     BindTheme(Topbar, "BackgroundColor3", "Sidebar")
+
+    local AmbientGlow = Create("Frame", {
+        Size = UDim2.new(0.6, 0, 1, 0),
+        BorderSizePixel = 0,
+        BackgroundTransparency = 0.88,
+        Parent = Topbar
+    })
+    BindTheme(AmbientGlow, "BackgroundColor3", "Accent")
+    Create("UIGradient", {
+        Transparency = NumberSequence.new(0, 1),
+        Parent = AmbientGlow
+    })
 
     local TopDivider = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 1),
@@ -765,6 +721,7 @@ function Nova:CreateWindow(opts)
     })
     BindTheme(LogoBox, "BackgroundColor3", "Accent")
     AddCorner(LogoBox, 8)
+    AddGradientSheen(LogoBox, 135, 0, 0.2)
 
     local LogoInner = Create("Frame", {
         Size = UDim2.fromOffset(11, 11),
@@ -779,7 +736,7 @@ function Nova:CreateWindow(opts)
 
     local TitleLbl = Create("TextLabel", {
         Size = UDim2.new(0, 200, 0, 18),
-        Position = UDim2.new(0, 48, 0, 7),
+        Position = UDim2.new(0, 48, 0, 6),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
         TextSize = 14,
@@ -790,8 +747,8 @@ function Nova:CreateWindow(opts)
     BindTheme(TitleLbl, "TextColor3", "Text")
 
     local SubLbl = Create("TextLabel", {
-        Size = UDim2.new(0, 200, 0, 14),
-        Position = UDim2.new(0, 48, 0, 25),
+        Size = UDim2.new(0, 200, 0, 13),
+        Position = UDim2.new(0, 48, 0, 24),
         BackgroundTransparency = 1,
         Font = Enum.Font.Gotham,
         TextSize = 11,
@@ -802,8 +759,8 @@ function Nova:CreateWindow(opts)
     BindTheme(SubLbl, "TextColor3", "SubText")
 
     local Controls = Create("Frame", {
-        Size = UDim2.new(0, 104, 0, 28),
-        Position = UDim2.new(1, -10, 0.5, -14),
+        Size = UDim2.new(0, 96, 0, 26),
+        Position = UDim2.new(1, -10, 0.5, -13),
         AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1,
         Parent = Topbar
@@ -815,26 +772,23 @@ function Nova:CreateWindow(opts)
         Parent = Controls
     })
 
-    local function MakeControlBtn(symbol, hoverThemeKey, callback)
+    local function MakeControlBtn(iconKind, hoverThemeKey, callback)
         local btn = Create("TextButton", {
-            Size = UDim2.fromOffset(28, 28),
+            Size = UDim2.fromOffset(26, 26),
             AutoButtonColor = false,
-            Font = Enum.Font.GothamBold,
-            TextSize = 13,
-            Text = symbol,
+            Text = "",
             Parent = Controls
         })
         BindTheme(btn, "BackgroundColor3", "Card")
-        BindTheme(btn, "TextColor3", "SubText")
         AddCorner(btn, 7)
+        AddStroke(btn, "Border", 1, 0.3)
+        DrawVectorIcon(btn, iconKind, "SubText")
 
         btn.MouseEnter:Connect(function()
             Tween(btn, 0.14, { BackgroundColor3 = Nova:GetTheme()[hoverThemeKey or "CardHover"] })
-            Tween(btn, 0.14, { TextColor3 = Nova:GetTheme().Text })
         end)
         btn.MouseLeave:Connect(function()
             Tween(btn, 0.14, { BackgroundColor3 = Nova:GetTheme().Card })
-            Tween(btn, 0.14, { TextColor3 = Nova:GetTheme().SubText })
         end)
         btn.MouseButton1Click:Connect(callback)
         return btn
@@ -842,15 +796,13 @@ function Nova:CreateWindow(opts)
 
     --// Body
     local Body = Create("Frame", {
-        Name = "Body",
-        Size = UDim2.new(1, 0, 1, -72),
-        Position = UDim2.new(0, 0, 0, 48),
+        Size = UDim2.new(1, 0, 1, -68),
+        Position = UDim2.new(0, 0, 0, 46),
         BackgroundTransparency = 1,
         Parent = MainFrame
     })
 
     local Sidebar = Create("Frame", {
-        Name = "Sidebar",
         Size = UDim2.new(0, sidebarWidth, 1, 0),
         BorderSizePixel = 0,
         Parent = Body
@@ -866,20 +818,20 @@ function Nova:CreateWindow(opts)
     BindTheme(SideDivider, "BackgroundColor3", "Border")
 
     local SearchWrap = Create("Frame", {
-        Size = UDim2.new(1, -14, 0, 30),
+        Size = UDim2.new(1, -14, 0, 28),
         Position = UDim2.new(0, 7, 0, 8),
         Parent = Sidebar
     })
     BindTheme(SearchWrap, "BackgroundColor3", "InputBg")
     AddCorner(SearchWrap, 7)
-    AddStroke(SearchWrap, "Border", 1)
+    AddStroke(SearchWrap, "Border", 1, 0.25)
 
     local SearchInput = Create("TextBox", {
         Size = UDim2.new(1, -14, 1, 0),
         Position = UDim2.new(0, 7, 0, 0),
         BackgroundTransparency = 1,
         Font = Enum.Font.Gotham,
-        TextSize = 12,
+        TextSize = 11,
         PlaceholderText = "Search...",
         Text = "",
         ClearTextOnFocus = false,
@@ -890,8 +842,8 @@ function Nova:CreateWindow(opts)
     BindTheme(SearchInput, "PlaceholderColor3", "MutedText")
 
     local TabList = Create("ScrollingFrame", {
-        Size = UDim2.new(1, 0, 1, -46),
-        Position = UDim2.new(0, 0, 0, 44),
+        Size = UDim2.new(1, 0, 1, -44),
+        Position = UDim2.new(0, 0, 0, 42),
         BackgroundTransparency = 1,
         ScrollBarThickness = 2,
         BorderSizePixel = 0,
@@ -899,18 +851,13 @@ function Nova:CreateWindow(opts)
         Parent = Sidebar
     })
     BindTheme(TabList, "ScrollBarImageColor3", "Border")
-    AddPadding(TabList, 4, 7, 8, 7)
-    local TabListLayout = Create("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 4),
-        Parent = TabList
-    })
+    AddPadding(TabList, 2, 7, 8, 7)
+    local TabListLayout = Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = TabList })
     TabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        TabList.CanvasSize = UDim2.new(0, 0, 0, TabListLayout.AbsoluteContentSize.Y + 12)
+        TabList.CanvasSize = UDim2.new(0, 0, 0, TabListLayout.AbsoluteContentSize.Y + 10)
     end)
 
     local ContentArea = Create("Frame", {
-        Name = "ContentArea",
         Size = UDim2.new(1, -sidebarWidth, 1, 0),
         Position = UDim2.new(0, sidebarWidth, 0, 0),
         BackgroundTransparency = 1,
@@ -919,60 +866,41 @@ function Nova:CreateWindow(opts)
     })
 
     local Footer = Create("Frame", {
-        Name = "Footer",
-        Size = UDim2.new(1, 0, 0, 24),
-        Position = UDim2.new(0, 0, 1, -24),
+        Size = UDim2.new(1, 0, 0, 22),
+        Position = UDim2.new(0, 0, 1, -22),
         BorderSizePixel = 0,
         Parent = MainFrame
     })
     BindTheme(Footer, "BackgroundColor3", "Sidebar")
 
-    local FooterDiv = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 1),
-        BorderSizePixel = 0,
-        Parent = Footer
-    })
+    local FooterDiv = Create("Frame", { Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = Footer })
     BindTheme(FooterDiv, "BackgroundColor3", "Border")
 
     local FooterLeft = Create("TextLabel", {
-        Size = UDim2.new(0.6, 0, 1, 0),
+        Size = UDim2.new(0.65, 0, 1, 0),
         Position = UDim2.new(0, 12, 0, 0),
         BackgroundTransparency = 1,
         Font = Enum.Font.Gotham,
-        TextSize = 11,
+        TextSize = 10,
         TextXAlignment = Enum.TextXAlignment.Left,
         Text = "Nova UI v" .. Nova.Version .. " • Ready",
         Parent = Footer
     })
     BindTheme(FooterLeft, "TextColor3", "MutedText")
 
-    local FooterRight = Create("TextLabel", {
-        Size = UDim2.new(0.35, -24, 1, 0),
-        Position = UDim2.new(1, -24, 0, 0),
-        AnchorPoint = Vector2.new(1, 0),
-        BackgroundTransparency = 1,
-        Font = Enum.Font.Gotham,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        Text = "Toggle: N / " .. toggleKey.Name,
-        Parent = Footer
-    })
-    BindTheme(FooterRight, "TextColor3", "MutedText")
-
     local ResizeGrip = Create("TextButton", {
-        Name = "ResizeGrip",
         Size = UDim2.fromOffset(18, 18),
         Position = UDim2.new(1, -2, 1, -2),
         AnchorPoint = Vector2.new(1, 1),
         BackgroundTransparency = 1,
         Text = "◢",
         Font = Enum.Font.Gotham,
-        TextSize = 11,
+        TextSize = 10,
         Parent = Footer
     })
     BindTheme(ResizeGrip, "TextColor3", "MutedText")
 
-    --// Dragging (Main Window + Floating Button + Resizing)
+    --// Dragging & Resizing
     local dragging, resizing, floatDragging = false, false, false
     local dragStart, startPos, resizeStart, resizeInitSize, floatStart, floatStartPos, floatMoved
 
@@ -984,7 +912,6 @@ function Nova:CreateWindow(opts)
             startPos = MainFrame.Position
         end
     end)
-
     ResizeGrip.InputBegan:Connect(function(input)
         if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and not Window.Minimized then
             Window:CloseActiveDropdown()
@@ -993,7 +920,6 @@ function Nova:CreateWindow(opts)
             resizeInitSize = MainFrame.AbsoluteSize
         end
     end)
-
     FloatBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             floatDragging = true
@@ -1014,19 +940,17 @@ function Nova:CreateWindow(opts)
                 )
             elseif resizing then
                 local delta = input.Position - resizeStart
-                local maxW = curVp.X - MainFrame.AbsolutePosition.X - 8
-                local maxH = curVp.Y - MainFrame.AbsolutePosition.Y - 8
                 MainFrame.Size = UDim2.fromOffset(
-                    math.clamp(resizeInitSize.X + delta.X, minSize.X, math.max(minSize.X, maxW)),
-                    math.clamp(resizeInitSize.Y + delta.Y, minSize.Y, math.max(minSize.Y, maxH))
+                    math.clamp(resizeInitSize.X + delta.X, minSize.X, math.max(minSize.X, curVp.X - MainFrame.AbsolutePosition.X - 8)),
+                    math.clamp(resizeInitSize.Y + delta.Y, minSize.Y, math.max(minSize.Y, curVp.Y - MainFrame.AbsolutePosition.Y - 8))
                 )
                 Window.SavedSize = MainFrame.Size
             elseif floatDragging then
                 local delta = input.Position - floatStart
                 if delta.Magnitude > 6 then floatMoved = true end
                 FloatBtn.Position = UDim2.fromOffset(
-                    math.clamp(floatStartPos.X.Offset + delta.X, 6, curVp.X - 44),
-                    math.clamp(floatStartPos.Y.Offset + delta.Y, 6, curVp.Y - 44)
+                    math.clamp(floatStartPos.X.Offset + delta.X, 6, curVp.X - 46),
+                    math.clamp(floatStartPos.Y.Offset + delta.Y, 6, curVp.Y - 46)
                 )
             end
         end
@@ -1034,12 +958,8 @@ function Nova:CreateWindow(opts)
 
     TrackWinConn(UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            if floatDragging and not floatMoved then
-                Window:Toggle()
-            end
-            dragging = false
-            resizing = false
-            floatDragging = false
+            if floatDragging and not floatMoved then Window:Toggle() end
+            dragging = false resizing = false floatDragging = false
         end
     end))
 
@@ -1054,9 +974,7 @@ function Nova:CreateWindow(opts)
                 secInfo.Frame.Visible = true
             else
                 local anyVisible = false
-                for _, item in ipairs(secInfo.Items) do
-                    if item.Visible then anyVisible = true break end
-                end
+                for _, item in ipairs(secInfo.Items) do if item.Visible then anyVisible = true break end end
                 secInfo.Frame.Visible = anyVisible
             end
         end
@@ -1064,9 +982,7 @@ function Nova:CreateWindow(opts)
 
     SearchInput:GetPropertyChangedSignal("Text"):Connect(function()
         Window.SearchQuery = SearchInput.Text
-        if Window.ActiveTab then
-            ApplySearchFilter(Window.ActiveTab, Window.SearchQuery)
-        end
+        if Window.ActiveTab then ApplySearchFilter(Window.ActiveTab, Window.SearchQuery) end
     end)
 
     function Window:Confirm(cOpts)
@@ -1081,7 +997,7 @@ function Nova:CreateWindow(opts)
             Parent = OverlayLayer
         })
         local modal = Create("Frame", {
-            Size = UDim2.fromOffset(320, 155),
+            Size = UDim2.fromOffset(300, 148),
             Position = UDim2.new(0.5, 0, 0.5, 0),
             AnchorPoint = Vector2.new(0.5, 0.5),
             ZIndex = 81,
@@ -1093,20 +1009,20 @@ function Nova:CreateWindow(opts)
         AddPadding(modal, 14)
 
         local mTitle = Create("TextLabel", {
-            Size = UDim2.new(1, 0, 0, 22),
+            Size = UDim2.new(1, 0, 0, 20),
             BackgroundTransparency = 1,
             Font = Enum.Font.GothamBold,
-            TextSize = 15,
+            TextSize = 14,
             TextXAlignment = Enum.TextXAlignment.Left,
-            Text = cOpts.Title or "Confirm Action",
+            Text = cOpts.Title or "Confirm",
             ZIndex = 82,
             Parent = modal
         })
         BindTheme(mTitle, "TextColor3", "Text")
 
         local mMsg = Create("TextLabel", {
-            Size = UDim2.new(1, 0, 0, 54),
-            Position = UDim2.new(0, 0, 0, 26),
+            Size = UDim2.new(1, 0, 0, 52),
+            Position = UDim2.new(0, 0, 0, 24),
             BackgroundTransparency = 1,
             Font = Enum.Font.Gotham,
             TextSize = 12,
@@ -1119,83 +1035,47 @@ function Nova:CreateWindow(opts)
         })
         BindTheme(mMsg, "TextColor3", "SubText")
 
-        local btnRow = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 32),
-            Position = UDim2.new(0, 0, 1, -32),
-            BackgroundTransparency = 1,
-            ZIndex = 82,
-            Parent = modal
-        })
-
-        local cancelBtn = Create("TextButton", {
-            Size = UDim2.new(0.48, 0, 1, 0),
-            AutoButtonColor = false,
-            Font = Enum.Font.GothamMedium,
-            TextSize = 13,
-            Text = cOpts.CancelText or "Cancel",
-            ZIndex = 83,
-            Parent = btnRow
-        })
+        local btnRow = Create("Frame", { Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 1, -32), BackgroundTransparency = 1, ZIndex = 82, Parent = modal })
+        local cancelBtn = Create("TextButton", { Size = UDim2.new(0.48, 0, 1, 0), AutoButtonColor = false, Font = Enum.Font.GothamMedium, TextSize = 12, Text = cOpts.CancelText or "Cancel", ZIndex = 83, Parent = btnRow })
         BindTheme(cancelBtn, "BackgroundColor3", "Card")
         BindTheme(cancelBtn, "TextColor3", "Text")
         AddCorner(cancelBtn, 8)
 
-        local okBtn = Create("TextButton", {
-            Size = UDim2.new(0.48, 0, 1, 0),
-            Position = UDim2.new(0.52, 0, 0, 0),
-            AutoButtonColor = false,
-            Font = Enum.Font.GothamBold,
-            TextSize = 13,
-            Text = cOpts.ConfirmText or "Confirm",
-            ZIndex = 83,
-            Parent = btnRow
-        })
+        local okBtn = Create("TextButton", { Size = UDim2.new(0.48, 0, 1, 0), Position = UDim2.new(0.52, 0, 0, 0), AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 12, Text = cOpts.ConfirmText or "Confirm", ZIndex = 83, Parent = btnRow })
         BindTheme(okBtn, "BackgroundColor3", "Accent")
         BindTheme(okBtn, "TextColor3", "AccentText")
         AddCorner(okBtn, 8)
 
-        cancelBtn.MouseButton1Click:Connect(function()
-            backdrop:Destroy()
-            if cOpts.OnCancel then pcall(cOpts.OnCancel) end
-        end)
-        okBtn.MouseButton1Click:Connect(function()
-            backdrop:Destroy()
-            if cOpts.OnConfirm then pcall(cOpts.OnConfirm) end
-        end)
+        cancelBtn.MouseButton1Click:Connect(function() backdrop:Destroy() if cOpts.OnCancel then pcall(cOpts.OnCancel) end end)
+        okBtn.MouseButton1Click:Connect(function() backdrop:Destroy() if cOpts.OnConfirm then pcall(cOpts.OnConfirm) end end)
     end
 
-    function Window:ShowAbout()
+    MakeControlBtn("Info", "CardHover", function()
         Window:Confirm({
             Title = "About " .. title,
-            Message = string.format("%s (%s)\nPowered by Nova UI v%s", title, subtitle, Nova.Version),
+            Message = string.format("%s (%s)\nNova UI v%s • Luxury Edition", title, subtitle, Nova.Version),
             ConfirmText = "Close",
             CancelText = "Test Notify",
-            OnCancel = function()
-                Nova:Notify({ Title = "Nova UI", Description = "Library is running smoothly!", Type = "Success", Duration = 3 })
-            end
+            OnCancel = function() Nova:Notify({ Title = "Nova UI", Description = "System working smoothly!", Type = "Success" }) end
         })
-    end
-
-    MakeControlBtn("i", "CardHover", function() Window:ShowAbout() end)
-    MakeControlBtn("—", "CardHover", function()
+    end)
+    MakeControlBtn("Minimize", "CardHover", function()
         Window:CloseActiveDropdown()
         Window.Minimized = not Window.Minimized
         if Window.Minimized then
             Window.SavedSize = MainFrame.Size
             Body.Visible = false
             Footer.Visible = false
-            Tween(MainFrame, 0.22, { Size = UDim2.fromOffset(MainFrame.AbsoluteSize.X, 48) })
+            Tween(MainFrame, 0.2, { Size = UDim2.fromOffset(MainFrame.AbsoluteSize.X, 46) })
         else
-            Tween(MainFrame, 0.22, { Size = Window.SavedSize })
-            task.delay(0.12, function()
-                if not Window.Minimized then Body.Visible = true Footer.Visible = true end
-            end)
+            Tween(MainFrame, 0.2, { Size = Window.SavedSize })
+            task.delay(0.1, function() if not Window.Minimized then Body.Visible = true Footer.Visible = true end end)
         end
     end)
-    MakeControlBtn("✕", "Danger", function()
+    MakeControlBtn("Close", "Danger", function()
         Window:Confirm({
             Title = "Close Interface",
-            Message = "Do you want to close " .. title .. "? Tap the floating 'N' button anytime to hide/show.",
+            Message = "Close " .. title .. "? You can also tap the floating diamond button to hide/show.",
             ConfirmText = "Close UI",
             CancelText = "Cancel",
             OnConfirm = function() Window:Destroy() end
@@ -1207,23 +1087,15 @@ function Nova:CreateWindow(opts)
         self:CloseActiveDropdown()
         if self.Visible then
             MainFrame.Visible = true
-            WinScale.Scale = 0.94
+            WinScale.Scale = 0.93
             Tween(WinScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
         else
-            local tw = Tween(WinScale, 0.14, { Scale = 0.94 })
-            if tw then
-                tw.Completed:Connect(function()
-                    if not self.Visible then MainFrame.Visible = false end
-                end)
-            else
-                MainFrame.Visible = false
-            end
+            local tw = Tween(WinScale, 0.14, { Scale = 0.93 })
+            if tw then tw.Completed:Connect(function() if not self.Visible then MainFrame.Visible = false end end) else MainFrame.Visible = false end
         end
     end
-
     function Window:Toggle() self:SetVisible(not self.Visible) end
     function Window:SetStatus(text) FooterLeft.Text = tostring(text) end
-
     function Window:Destroy()
         self:CloseActiveDropdown()
         for _, conn in ipairs(WinConnections) do pcall(function() conn:Disconnect() end) end
@@ -1231,61 +1103,16 @@ function Nova:CreateWindow(opts)
         if Screen and Screen.Parent then Screen:Destroy() end
     end
 
-    function Window:SaveConfig(configName)
-        configName = configName or "default"
-        Compat.EnsureFolder("NovaUI_Configs")
-        local data = {}
-        for flag, val in pairs(Nova.Flags) do
-            if typeof(val) == "Color3" then
-                data[flag] = { __type = "Color3", hex = ColorToHex(val) }
-            elseif typeof(val) == "EnumItem" then
-                data[flag] = { __type = "KeyCode", name = val.Name }
-            else
-                data[flag] = val
-            end
-        end
-        local ok, encoded = pcall(HttpService.JSONEncode, HttpService, data)
-        if ok then
-            Compat.SaveData("NovaUI_Configs/" .. configName .. ".json", encoded)
-            return true
-        end
-        return false
-    end
-
-    function Window:LoadConfig(configName)
-        configName = configName or "default"
-        local raw = Compat.LoadData("NovaUI_Configs/" .. configName .. ".json")
-        if not raw then return false end
-        local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
-        if not ok or typeof(decoded) ~= "table" then return false end
-
-        for flag, val in pairs(decoded) do
-            if typeof(val) == "table" and val.__type == "Color3" then
-                local c = HexToColor(val.hex)
-                if c and Nova._Setters[flag] then Nova._Setters[flag](c) end
-            elseif typeof(val) == "table" and val.__type == "KeyCode" then
-                local kc = Enum.KeyCode[val.name]
-                if kc and Nova._Setters[flag] then Nova._Setters[flag](kc) end
-            elseif Nova._Setters[flag] then
-                Nova._Setters[flag](val)
-            end
-        end
-        return true
-    end
-
     TrackWinConn(UserInputService.InputBegan:Connect(function(input, gp)
-        if not gp and input.KeyCode == Window.ToggleKey then
-            Window:Toggle()
-        end
+        if not gp and input.KeyCode == Window.ToggleKey then Window:Toggle() end
     end))
 
     --// ================================================================
-    --// 6. TAB & SECTION & COMPONENT SYSTEM
+    --// 6. TABS, SECTIONS & COMPONENTS
     --// ================================================================
     function Window:CreateTab(tOpts)
         tOpts = tOpts or {}
         local tabName = tOpts.Name or "Tab"
-        local tabIcon = ResolveIcon(tOpts.Icon or "")
 
         local TabBtn = Create("TextButton", {
             Size = UDim2.new(1, 0, 0, 32),
@@ -1308,12 +1135,12 @@ function Nova:CreateWindow(opts)
 
         local TabLabel = Create("TextLabel", {
             Size = UDim2.new(1, -18, 1, 0),
-            Position = UDim2.new(0, 12, 0, 0),
+            Position = UDim2.new(0, 14, 0, 0),
             BackgroundTransparency = 1,
-            Font = Enum.Font.GothamMedium,
+            Font = Enum.Font.GothamSemibold,
             TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
-            Text = (tabIcon ~= "" and (tabIcon .. "  ") or "") .. tabName,
+            Text = tabName,
             Parent = TabBtn
         })
         BindTheme(TabLabel, "TextColor3", "SubText")
@@ -1322,25 +1149,19 @@ function Nova:CreateWindow(opts)
             Size = UDim2.new(1, 0, 1, 0),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-            ScrollBarThickness = 3,
+            ScrollBarThickness = 2,
             Visible = false,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             Parent = ContentArea
         })
         BindTheme(Page, "ScrollBarImageColor3", "Border")
-        AddPadding(Page, 10, 12, 12, 12)
+        AddPadding(Page, 10, 10, 12, 10)
 
-        local PageLayout = Create("UIListLayout", {
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Padding = UDim.new(0, 10),
-            Parent = Page
-        })
+        local PageLayout = Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10), Parent = Page })
         PageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            Page.CanvasSize = UDim2.new(0, 0, 0, PageLayout.AbsoluteContentSize.Y + 20)
+            Page.CanvasSize = UDim2.new(0, 0, 0, PageLayout.AbsoluteContentSize.Y + 18)
         end)
-        Page:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-            Window:CloseActiveDropdown()
-        end)
+        Page:GetPropertyChangedSignal("CanvasPosition"):Connect(function() Window:CloseActiveDropdown() end)
 
         local Tab = { Button = TabBtn, Accent = TabAccent, Label = TabLabel, Page = Page, Searchables = {}, Sections = {} }
         table.insert(Window.Tabs, Tab)
@@ -1370,21 +1191,12 @@ function Nova:CreateWindow(opts)
             sOpts = sOpts or {}
             local secName = sOpts.Name or "Section"
 
-            local SecFrame = Create("Frame", {
-                Size = UDim2.new(1, 0, 0, 0),
-                AutomaticSize = Enum.AutomaticSize.Y,
-                Parent = Page
-            })
+            local SecFrame = Create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = Page })
             BindTheme(SecFrame, "BackgroundColor3", "Surface")
             AddCorner(SecFrame, 10)
-            AddStroke(SecFrame, "Border", 1)
+            AddStroke(SecFrame, "Border", 1, 0.25)
             AddPadding(SecFrame, 10, 10, 10, 10)
-
-            Create("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 7),
-                Parent = SecFrame
-            })
+            Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 7), Parent = SecFrame })
 
             local SecTitle = Create("TextLabel", {
                 Size = UDim2.new(1, 0, 0, 16),
@@ -1395,18 +1207,15 @@ function Nova:CreateWindow(opts)
                 Text = string.upper(secName),
                 Parent = SecFrame
             })
-            BindTheme(SecTitle, "TextColor3", "SubText")
+            BindTheme(SecTitle, "TextColor3", "MutedText")
 
             local secRecord = { Frame = SecFrame, Items = {} }
             table.insert(Tab.Sections, secRecord)
-
             local Section = {}
+
             local function RegisterSearchable(frame, keyword)
                 table.insert(Tab.Searchables, { Frame = frame, Keyword = keyword or "" })
                 table.insert(secRecord.Items, frame)
-            end
-            local function RegisterSetter(flag, fn)
-                if flag and flag ~= "" then Nova._Setters[flag] = fn end
             end
 
             -- Button
@@ -1415,30 +1224,29 @@ function Nova:CreateWindow(opts)
                 local name = bOpts.Name or "Button"
                 local desc = bOpts.Description or ""
                 local style = bOpts.Style or "Secondary"
-                local disabled = bOpts.Disabled or false
                 local callback = bOpts.Callback or function() end
 
                 local bgKey = (style == "Primary" or style == "Accent") and "Accent" or (style == "Danger" and "Danger" or "Card")
                 local textKey = (bgKey == "Card") and "Text" or "AccentText"
 
                 local Btn = Create("TextButton", {
-                    Size = UDim2.new(1, 0, 0, desc ~= "" and 48 or 36),
+                    Size = UDim2.new(1, 0, 0, desc ~= "" and 46 or 36),
                     AutoButtonColor = false,
                     Text = "",
                     Parent = SecFrame
                 })
                 BindTheme(Btn, "BackgroundColor3", bgKey)
                 AddCorner(Btn, 8)
-                if style == "Secondary" then AddStroke(Btn, "Border", 1) end
+                AddGradientSheen(Btn, 90, 0, 0.06)
+                if style == "Secondary" then AddStroke(Btn, "Border", 1, 0.25) end
                 AddPadding(Btn, 6, 12, 6, 12)
-                AttachTooltip(Btn, bOpts.Tooltip)
                 RegisterSearchable(Btn, name .. " " .. desc)
 
                 local BtnScale = Create("UIScale", { Scale = 1, Parent = Btn })
 
                 local Lbl = Create("TextLabel", {
-                    Size = UDim2.new(1, -20, 0, 18),
-                    Position = UDim2.new(0, 0, 0, desc ~= "" and 2 or 3),
+                    Size = UDim2.new(1, -18, 0, 16),
+                    Position = UDim2.new(0, 0, 0, desc ~= "" and 2 or 4),
                     BackgroundTransparency = 1,
                     Font = Enum.Font.GothamSemibold,
                     TextSize = 13,
@@ -1450,8 +1258,8 @@ function Nova:CreateWindow(opts)
 
                 if desc ~= "" then
                     local DescLbl = Create("TextLabel", {
-                        Size = UDim2.new(1, -20, 0, 14),
-                        Position = UDim2.new(0, 0, 0, 21),
+                        Size = UDim2.new(1, -18, 0, 14),
+                        Position = UDim2.new(0, 0, 0, 20),
                         BackgroundTransparency = 1,
                         Font = Enum.Font.Gotham,
                         TextSize = 11,
@@ -1462,19 +1270,13 @@ function Nova:CreateWindow(opts)
                     BindTheme(DescLbl, "TextColor3", style == "Secondary" and "SubText" or "AccentText")
                 end
 
-                Btn.MouseButton1Down:Connect(function()
-                    if not disabled then Tween(BtnScale, 0.08, { Scale = 0.975 }) end
-                end)
+                Btn.MouseButton1Down:Connect(function() Tween(BtnScale, 0.08, { Scale = 0.975 }) end)
                 Btn.MouseButton1Up:Connect(function() Tween(BtnScale, 0.1, { Scale = 1 }) end)
                 Btn.MouseLeave:Connect(function() Tween(BtnScale, 0.1, { Scale = 1 }) end)
-                Btn.MouseButton1Click:Connect(function()
-                    if not disabled then pcall(callback) end
-                end)
+                Btn.MouseButton1Click:Connect(function() pcall(callback) end)
 
                 local obj = {}
                 function obj:SetText(t) Lbl.Text = t end
-                function obj:SetDisabled(s) disabled = s == true Btn.BackgroundTransparency = disabled and 0.45 or 0 end
-                function obj:SetVisible(v) Btn.Visible = v end
                 return obj
             end
 
@@ -1490,12 +1292,12 @@ function Nova:CreateWindow(opts)
                 local Row = Create("TextButton", { Size = UDim2.new(1, 0, 0, 36), AutoButtonColor = false, Text = "", Parent = SecFrame })
                 BindTheme(Row, "BackgroundColor3", "Card")
                 AddCorner(Row, 8)
+                AddStroke(Row, "Border", 1, 0.35)
                 AddPadding(Row, 0, 12, 0, 12)
-                AttachTooltip(Row, tOpts.Tooltip)
                 RegisterSearchable(Row, name)
 
                 local Lbl = Create("TextLabel", {
-                    Size = UDim2.new(1, -54, 1, 0),
+                    Size = UDim2.new(1, -52, 1, 0),
                     BackgroundTransparency = 1,
                     Font = Enum.Font.GothamMedium,
                     TextSize = 13,
@@ -1532,12 +1334,9 @@ function Nova:CreateWindow(opts)
                 end
 
                 Row.MouseButton1Click:Connect(function() SetState(not state) end)
-                RegisterSetter(flag, function(v) SetState(v, false) end)
-
                 local obj = {}
-                function obj:Set(v, silent) SetState(v, silent) end
+                function obj:Set(v, s) SetState(v, s) end
                 function obj:Get() return state end
-                function obj:SetVisible(v) Row.Visible = v end
                 return obj
             end
 
@@ -1558,12 +1357,12 @@ function Nova:CreateWindow(opts)
                 local Card = Create("Frame", { Size = UDim2.new(1, 0, 0, 52), Parent = SecFrame })
                 BindTheme(Card, "BackgroundColor3", "Card")
                 AddCorner(Card, 8)
+                AddStroke(Card, "Border", 1, 0.35)
                 AddPadding(Card, 8, 12, 8, 12)
-                AttachTooltip(Card, sOpts.Tooltip)
                 RegisterSearchable(Card, name)
 
                 local Lbl = Create("TextLabel", {
-                    Size = UDim2.new(0.7, 0, 0, 18),
+                    Size = UDim2.new(0.7, 0, 0, 16),
                     BackgroundTransparency = 1,
                     Font = Enum.Font.GothamMedium,
                     TextSize = 13,
@@ -1574,7 +1373,7 @@ function Nova:CreateWindow(opts)
                 BindTheme(Lbl, "TextColor3", "Text")
 
                 local ValLbl = Create("TextLabel", {
-                    Size = UDim2.new(0.3, 0, 0, 18),
+                    Size = UDim2.new(0.3, 0, 0, 16),
                     Position = UDim2.new(1, 0, 0, 0),
                     AnchorPoint = Vector2.new(1, 0),
                     BackgroundTransparency = 1,
@@ -1594,11 +1393,7 @@ function Nova:CreateWindow(opts)
                     Parent = Card
                 })
 
-                local TrackBg = Create("Frame", {
-                    Size = UDim2.new(1, 0, 0, 6),
-                    Position = UDim2.new(0, 0, 0.5, -3),
-                    Parent = TrackBtn
-                })
+                local TrackBg = Create("Frame", { Size = UDim2.new(1, 0, 0, 5), Position = UDim2.new(0, 0, 0.5, -2.5), Parent = TrackBtn })
                 BindTheme(TrackBg, "BackgroundColor3", "ToggleOff")
                 AddCorner(TrackBg, 3)
 
@@ -1615,6 +1410,7 @@ function Nova:CreateWindow(opts)
                     Parent = TrackBg
                 })
                 AddCorner(Thumb, 7)
+                AddStroke(Thumb, "Accent", 2)
 
                 local function SetValue(val, silent)
                     val = math.clamp(val, min, max)
@@ -1636,8 +1432,7 @@ function Nova:CreateWindow(opts)
 
                 TrackBtn.InputBegan:Connect(function(input)
                     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                        sliding = true
-                        UpdateFromInput(input)
+                        sliding = true UpdateFromInput(input)
                     end
                 end)
                 TrackWinConn(UserInputService.InputChanged:Connect(function(input)
@@ -1651,12 +1446,9 @@ function Nova:CreateWindow(opts)
                     end
                 end))
 
-                RegisterSetter(flag, function(v) SetValue(v, false) end)
-
                 local obj = {}
-                function obj:Set(v, silent) SetValue(v, silent) end
+                function obj:Set(v, s) SetValue(v, s) end
                 function obj:Get() return current end
-                function obj:SetVisible(v) Card.Visible = v end
                 return obj
             end
 
@@ -1665,28 +1457,16 @@ function Nova:CreateWindow(opts)
                 dOpts = dOpts or {}
                 local name = dOpts.Name or "Dropdown"
                 local options = dOpts.Options or {}
-                local multi = dOpts.Multi == true
+                local selected = dOpts.Default or options[1] or "None"
                 local flag = dOpts.Flag
                 local callback = dOpts.Callback or function() end
-
-                local selected = multi and {} or (dOpts.Default or options[1] or "None")
-                if multi and typeof(dOpts.Default) == "table" then
-                    for _, v in ipairs(dOpts.Default) do selected[v] = true end
-                end
                 if flag then Nova.Flags[flag] = selected end
-
-                local function FormatSelected()
-                    if not multi then return tostring(selected) end
-                    local list = {}
-                    for _, opt in ipairs(options) do if selected[opt] then table.insert(list, opt) end end
-                    return #list == 0 and "None" or table.concat(list, ", ")
-                end
 
                 local Row = Create("TextButton", { Size = UDim2.new(1, 0, 0, 38), AutoButtonColor = false, Text = "", Parent = SecFrame })
                 BindTheme(Row, "BackgroundColor3", "Card")
                 AddCorner(Row, 8)
+                AddStroke(Row, "Border", 1, 0.35)
                 AddPadding(Row, 0, 12, 0, 12)
-                AttachTooltip(Row, dOpts.Tooltip)
                 RegisterSearchable(Row, name)
 
                 local Lbl = Create("TextLabel", {
@@ -1701,57 +1481,37 @@ function Nova:CreateWindow(opts)
                 BindTheme(Lbl, "TextColor3", "Text")
 
                 local ValLbl = Create("TextLabel", {
-                    Size = UDim2.new(0.55, -20, 1, 0),
-                    Position = UDim2.new(1, -20, 0, 0),
+                    Size = UDim2.new(0.55, -18, 1, 0),
+                    Position = UDim2.new(1, -18, 0, 0),
                     AnchorPoint = Vector2.new(1, 0),
                     BackgroundTransparency = 1,
-                    Font = Enum.Font.Gotham,
+                    Font = Enum.Font.GothamSemibold,
                     TextSize = 12,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     TextXAlignment = Enum.TextXAlignment.Right,
-                    Text = FormatSelected(),
+                    Text = tostring(selected),
                     Parent = Row
                 })
-                BindTheme(ValLbl, "TextColor3", "SubText")
-
-                local Chevron = Create("TextLabel", {
-                    Size = UDim2.new(0, 16, 1, 0),
-                    Position = UDim2.new(1, 0, 0, 0),
-                    AnchorPoint = Vector2.new(1, 0),
-                    BackgroundTransparency = 1,
-                    Font = Enum.Font.GothamBold,
-                    TextSize = 11,
-                    Text = "▾",
-                    Parent = Row
-                })
-                BindTheme(Chevron, "TextColor3", "SubText")
+                BindTheme(ValLbl, "TextColor3", "Accent")
 
                 local activeMenu, activeBackdrop
                 local function CloseMenu()
                     if activeMenu then activeMenu:Destroy() activeMenu = nil end
                     if activeBackdrop then activeBackdrop:Destroy() activeBackdrop = nil end
-                    Chevron.Text = "▾"
                     if Window.ActiveDropdownClose == CloseMenu then Window.ActiveDropdownClose = nil end
                 end
 
                 local function OpenMenu()
                     Window:CloseActiveDropdown()
                     Window.ActiveDropdownClose = CloseMenu
-                    Chevron.Text = "▴"
 
-                    activeBackdrop = Create("TextButton", {
-                        Size = UDim2.new(1, 0, 1, 0),
-                        BackgroundTransparency = 1,
-                        Text = "",
-                        ZIndex = 60,
-                        Parent = OverlayLayer
-                    })
+                    activeBackdrop = Create("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 60, Parent = OverlayLayer })
                     activeBackdrop.MouseButton1Click:Connect(CloseMenu)
 
                     local absPos = Row.AbsolutePosition
                     local absSize = Row.AbsoluteSize
                     local curVp = GetViewport()
-                    local menuH = math.min(#options * 30 + 12, 160)
+                    local menuH = math.min(#options * 30 + 12, 150)
                     local posY = absPos.Y + absSize.Y + 4
                     if posY + menuH > curVp.Y - 8 then posY = math.max(8, absPos.Y - menuH - 4) end
 
@@ -1766,19 +1526,19 @@ function Nova:CreateWindow(opts)
                     })
                     BindTheme(activeMenu, "BackgroundColor3", "Surface")
                     AddCorner(activeMenu, 8)
-                    AddStroke(activeMenu, "Border", 1)
+                    AddStroke(activeMenu, "Accent", 1, 0.4)
                     AddPadding(activeMenu, 6, 6, 6, 6)
                     Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = activeMenu })
 
                     for _, opt in ipairs(options) do
-                        local isSel = multi and (selected[opt] == true) or (selected == opt)
+                        local isSel = (selected == opt)
                         local optBtn = Create("TextButton", {
                             Size = UDim2.new(1, 0, 0, 28),
                             AutoButtonColor = false,
                             Font = isSel and Enum.Font.GothamBold or Enum.Font.Gotham,
                             TextSize = 12,
                             TextXAlignment = Enum.TextXAlignment.Left,
-                            Text = (isSel and "✓  " or "    ") .. tostring(opt),
+                            Text = "  " .. tostring(opt),
                             ZIndex = 62,
                             Parent = activeMenu
                         })
@@ -1787,37 +1547,20 @@ function Nova:CreateWindow(opts)
                         AddCorner(optBtn, 6)
 
                         optBtn.MouseButton1Click:Connect(function()
-                            if multi then
-                                selected[opt] = not selected[opt]
-                                local nowSel = selected[opt] == true
-                                optBtn.Text = (nowSel and "✓  " or "    ") .. tostring(opt)
-                                optBtn.Font = nowSel and Enum.Font.GothamBold or Enum.Font.Gotham
-                                BindTheme(optBtn, "TextColor3", nowSel and "Accent" or "Text")
-                                ValLbl.Text = FormatSelected()
-                                if flag then Nova.Flags[flag] = selected end
-                                pcall(callback, selected)
-                            else
-                                selected = opt
-                                ValLbl.Text = FormatSelected()
-                                if flag then Nova.Flags[flag] = selected end
-                                CloseMenu()
-                                pcall(callback, selected)
-                            end
+                            selected = opt
+                            ValLbl.Text = tostring(selected)
+                            if flag then Nova.Flags[flag] = selected end
+                            CloseMenu()
+                            pcall(callback, selected)
                         end)
                     end
                     Tween(activeMenu, 0.16, { Size = UDim2.fromOffset(absSize.X, menuH) })
                 end
 
-                Row.MouseButton1Click:Connect(function()
-                    if activeMenu then CloseMenu() else OpenMenu() end
-                end)
-                RegisterSetter(flag, function(v) selected = v ValLbl.Text = FormatSelected() pcall(callback, selected) end)
-
+                Row.MouseButton1Click:Connect(function() if activeMenu then CloseMenu() else OpenMenu() end end)
                 local obj = {}
-                function obj:Set(v, silent) selected = v if flag then Nova.Flags[flag] = selected end ValLbl.Text = FormatSelected() if not silent then pcall(callback, selected) end end
-                function obj:Refresh(newOpts) options = newOpts or {} CloseMenu() end
+                function obj:Set(v) selected = v ValLbl.Text = tostring(v) end
                 function obj:Get() return selected end
-                function obj:SetVisible(v) Row.Visible = v end
                 return obj
             end
 
@@ -1825,14 +1568,13 @@ function Nova:CreateWindow(opts)
             function Section:CreateTextbox(tbOpts)
                 tbOpts = tbOpts or {}
                 local name = tbOpts.Name or "Input"
-                local placeholder = tbOpts.Placeholder or "Enter text..."
-                local numeric = tbOpts.Numeric == true
-                local flag = tbOpts.Flag
+                local placeholder = tbOpts.Placeholder or "Type..."
                 local callback = tbOpts.Callback or function() end
 
                 local Card = Create("Frame", { Size = UDim2.new(1, 0, 0, 38), Parent = SecFrame })
                 BindTheme(Card, "BackgroundColor3", "Card")
                 AddCorner(Card, 8)
+                AddStroke(Card, "Border", 1, 0.35)
                 AddPadding(Card, 0, 10, 0, 12)
                 RegisterSearchable(Card, name)
 
@@ -1865,114 +1607,68 @@ function Nova:CreateWindow(opts)
                     TextSize = 12,
                     PlaceholderText = placeholder,
                     Text = tbOpts.Default or "",
-                    ClearTextOnFocus = tbOpts.ClearOnFocus == true,
+                    ClearTextOnFocus = false,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     Parent = InputWrap
                 })
                 BindTheme(Box, "TextColor3", "Text")
                 BindTheme(Box, "PlaceholderColor3", "MutedText")
-                if flag then Nova.Flags[flag] = Box.Text end
 
                 Box.Focused:Connect(function() Tween(stroke, 0.15, { Color = Nova:GetTheme().Accent }) end)
-                Box.FocusLost:Connect(function()
-                    Tween(stroke, 0.15, { Color = Nova:GetTheme().Border })
-                    if numeric then Box.Text = string.gsub(Box.Text, "[^%d%.%-]", "") end
-                    if flag then Nova.Flags[flag] = Box.Text end
-                    pcall(callback, Box.Text)
-                end)
-                RegisterSetter(flag, function(v) Box.Text = tostring(v) if flag then Nova.Flags[flag] = Box.Text end pcall(callback, Box.Text) end)
-
-                local obj = {}
-                function obj:Set(v) Box.Text = tostring(v) end
-                function obj:Get() return Box.Text end
-                function obj:SetVisible(v) Card.Visible = v end
-                return obj
+                Box.FocusLost:Connect(function() Tween(stroke, 0.15, { Color = Nova:GetTheme().Border }) pcall(callback, Box.Text) end)
+                return Box
             end
 
-            -- Keybind
-            function Section:CreateKeybind(kOpts)
-                kOpts = kOpts or {}
-                local name = kOpts.Name or "Keybind"
-                local currentKey = kOpts.Default or Enum.KeyCode.F
-                local flag = kOpts.Flag
-                local callback = kOpts.Callback or function() end
-                local listening = false
-                if flag then Nova.Flags[flag] = currentKey end
+            -- Paragraph
+            function Section:CreateParagraph(pOpts)
+                pOpts = pOpts or {}
+                local Card = Create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = SecFrame })
+                BindTheme(Card, "BackgroundColor3", "Card")
+                AddCorner(Card, 8)
+                AddStroke(Card, "Border", 1, 0.35)
+                AddPadding(Card, 10, 12, 10, 12)
+                Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = Card })
+                RegisterSearchable(Card, (pOpts.Title or "") .. " " .. (pOpts.Content or ""))
 
-                local Row = Create("Frame", { Size = UDim2.new(1, 0, 0, 36), Parent = SecFrame })
-                BindTheme(Row, "BackgroundColor3", "Card")
-                AddCorner(Row, 8)
-                AddPadding(Row, 0, 10, 0, 12)
-                RegisterSearchable(Row, name)
-
-                local Lbl = Create("TextLabel", {
-                    Size = UDim2.new(1, -90, 1, 0),
+                local Title = Create("TextLabel", {
+                    Size = UDim2.new(1, 0, 0, 16),
                     BackgroundTransparency = 1,
-                    Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.GothamBold,
                     TextSize = 13,
                     TextXAlignment = Enum.TextXAlignment.Left,
-                    Text = name,
-                    Parent = Row
+                    Text = pOpts.Title or "Info",
+                    Parent = Card
                 })
-                BindTheme(Lbl, "TextColor3", "Text")
+                BindTheme(Title, "TextColor3", "Text")
 
-                local KeyBtn = Create("TextButton", {
-                    Size = UDim2.new(0, 78, 0, 24),
-                    Position = UDim2.new(1, 0, 0.5, -12),
-                    AnchorPoint = Vector2.new(1, 0),
-                    AutoButtonColor = false,
-                    Font = Enum.Font.GothamBold,
+                local BodyLbl = Create("TextLabel", {
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundTransparency = 1,
+                    Font = Enum.Font.Gotham,
                     TextSize = 11,
-                    Text = currentKey and currentKey.Name or "None",
-                    Parent = Row
+                    TextWrapped = true,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    Text = pOpts.Content or "",
+                    Parent = Card
                 })
-                BindTheme(KeyBtn, "BackgroundColor3", "InputBg")
-                BindTheme(KeyBtn, "TextColor3", "Accent")
-                AddCorner(KeyBtn, 6)
-                AddStroke(KeyBtn, "Border", 1)
-
-                KeyBtn.MouseButton1Click:Connect(function() listening = true KeyBtn.Text = "..." end)
-                TrackWinConn(UserInputService.InputBegan:Connect(function(input, gp)
-                    if listening and input.UserInputType == Enum.UserInputType.Keyboard then
-                        listening = false
-                        if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Escape then
-                            currentKey = nil
-                            KeyBtn.Text = "None"
-                        elseif input.KeyCode == Window.ToggleKey then
-                            KeyBtn.Text = currentKey and currentKey.Name or "None"
-                            Nova:Toast({ Message = "Key reserved for Toggle", Duration = 2 })
-                        else
-                            currentKey = input.KeyCode
-                            KeyBtn.Text = currentKey.Name
-                        end
-                        if flag then Nova.Flags[flag] = currentKey end
-                    elseif not gp and currentKey and input.KeyCode == currentKey then
-                        pcall(callback, currentKey)
-                    end
-                end))
-                RegisterSetter(flag, function(v) currentKey = v KeyBtn.Text = currentKey and currentKey.Name or "None" end)
-
-                local obj = {}
-                function obj:Set(kc) currentKey = kc if flag then Nova.Flags[flag] = currentKey end KeyBtn.Text = currentKey and currentKey.Name or "None" end
-                function obj:Get() return currentKey end
-                function obj:SetVisible(v) Row.Visible = v end
-                return obj
+                BindTheme(BodyLbl, "TextColor3", "SubText")
+                return Card
             end
 
-            -- Color Picker (Touch & Mouse)
+            -- Color Picker
             function Section:CreateColorPicker(cOpts)
                 cOpts = cOpts or {}
-                local name = cOpts.Name or "Color"
-                local defaultColor = cOpts.Default or Color3.fromRGB(124, 92, 255)
+                local name = cOpts.Name or "Accent Color"
+                local defaultColor = cOpts.Default or Color3.fromRGB(130, 95, 255)
                 local current = defaultColor
-                local flag = cOpts.Flag
                 local callback = cOpts.Callback or function() end
-                if flag then Nova.Flags[flag] = current end
                 local h, s, v = Color3.toHSV(current)
 
                 local Container = Create("Frame", { Size = UDim2.new(1, 0, 0, 36), ClipsDescendants = true, Parent = SecFrame })
                 BindTheme(Container, "BackgroundColor3", "Card")
                 AddCorner(Container, 8)
+                AddStroke(Container, "Border", 1, 0.35)
                 RegisterSearchable(Container, name)
 
                 local Header = Create("TextButton", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Text = "", Parent = Container })
@@ -1989,33 +1685,22 @@ function Nova:CreateWindow(opts)
                 })
                 BindTheme(Lbl, "TextColor3", "Text")
 
-                local Preview = Create("Frame", {
-                    Size = UDim2.fromOffset(34, 18),
-                    Position = UDim2.new(1, 0, 0.5, -9),
-                    AnchorPoint = Vector2.new(1, 0),
-                    BackgroundColor3 = current,
-                    Parent = Header
-                })
+                local Preview = Create("Frame", { Size = UDim2.fromOffset(32, 18), Position = UDim2.new(1, 0, 0.5, -9), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = current, Parent = Header })
                 AddCorner(Preview, 5)
-                AddStroke(Preview, "Border", 1)
 
-                local Drawer = Create("Frame", { Size = UDim2.new(1, -24, 0, 124), Position = UDim2.new(0, 12, 0, 40), BackgroundTransparency = 1, Parent = Container })
-                local SVBox = Create("TextButton", { Size = UDim2.new(1, -34, 0, 88), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromHSV(h, 1, 1), Parent = Drawer })
+                local Drawer = Create("Frame", { Size = UDim2.new(1, -24, 0, 92), Position = UDim2.new(0, 12, 0, 40), BackgroundTransparency = 1, Parent = Container })
+                local SVBox = Create("TextButton", { Size = UDim2.new(1, -30, 0, 82), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromHSV(h, 1, 1), Parent = Drawer })
                 AddCorner(SVBox, 6)
 
                 local WhiteGrad = Create("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = SVBox })
                 AddCorner(WhiteGrad, 6)
-                Create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = WhiteGrad })
+                Create("UIGradient", { Transparency = NumberSequence.new(0, 1), Parent = WhiteGrad })
 
                 local BlackGrad = Create("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = SVBox })
                 AddCorner(BlackGrad, 6)
-                Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }), Parent = BlackGrad })
+                Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0), Parent = BlackGrad })
 
-                local SVCursor = Create("Frame", { Size = UDim2.fromOffset(10, 10), Position = UDim2.new(s, 0, 1 - v, 0), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), Parent = SVBox })
-                AddCorner(SVCursor, 5)
-                AddStroke(SVCursor, "Background", 1.5)
-
-                local HueBar = Create("TextButton", { Size = UDim2.new(0, 22, 0, 88), Position = UDim2.new(1, -22, 0, 0), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(1, 1, 1), Parent = Drawer })
+                local HueBar = Create("TextButton", { Size = UDim2.new(0, 20, 0, 82), Position = UDim2.new(1, -20, 0, 0), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(1, 1, 1), Parent = Drawer })
                 AddCorner(HueBar, 6)
                 Create("UIGradient", {
                     Rotation = 90,
@@ -2031,24 +1716,11 @@ function Nova:CreateWindow(opts)
                     Parent = HueBar
                 })
 
-                local HexBox = Create("TextBox", { Size = UDim2.new(1, -76, 0, 26), Position = UDim2.new(0, 0, 0, 96), Font = Enum.Font.GothamMedium, TextSize = 12, Text = ColorToHex(current), ClearTextOnFocus = false, Parent = Drawer })
-                BindTheme(HexBox, "BackgroundColor3", "InputBg")
-                BindTheme(HexBox, "TextColor3", "Text")
-                AddCorner(HexBox, 6)
-
-                local ResetBtn = Create("TextButton", { Size = UDim2.new(0, 68, 0, 26), Position = UDim2.new(1, -68, 0, 96), AutoButtonColor = false, Font = Enum.Font.GothamMedium, TextSize = 11, Text = "Reset", Parent = Drawer })
-                BindTheme(ResetBtn, "BackgroundColor3", "Surface")
-                BindTheme(ResetBtn, "TextColor3", "SubText")
-                AddCorner(ResetBtn, 6)
-
-                local function ApplyColor(silent)
+                local function ApplyColor()
                     current = Color3.fromHSV(h, s, v)
                     SVBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
-                    SVCursor.Position = UDim2.new(s, 0, 1 - v, 0)
                     Preview.BackgroundColor3 = current
-                    HexBox.Text = ColorToHex(current)
-                    if flag then Nova.Flags[flag] = current end
-                    if not silent then pcall(callback, current) end
+                    pcall(callback, current)
                 end
 
                 local dragSV, dragHue = false, false
@@ -2085,133 +1757,12 @@ function Nova:CreateWindow(opts)
                     end
                 end))
 
-                HexBox.FocusLost:Connect(function()
-                    local parsed = HexToColor(HexBox.Text)
-                    if parsed then h, s, v = Color3.toHSV(parsed) ApplyColor() else HexBox.Text = ColorToHex(current) end
-                end)
-                ResetBtn.MouseButton1Click:Connect(function() h, s, v = Color3.toHSV(defaultColor) ApplyColor() end)
-
                 local expanded = false
                 Header.MouseButton1Click:Connect(function()
                     expanded = not expanded
-                    Tween(Container, 0.18, { Size = UDim2.new(1, 0, 0, expanded and 172 or 36) })
+                    Tween(Container, 0.18, { Size = UDim2.new(1, 0, 0, expanded and 136 or 36) })
                 end)
-                RegisterSetter(flag, function(c) h, s, v = Color3.toHSV(c) ApplyColor(false) end)
-
-                local obj = {}
-                function obj:Set(c, silent) h, s, v = Color3.toHSV(c) ApplyColor(silent) end
-                function obj:Get() return current end
-                function obj:SetVisible(vis) Container.Visible = vis end
-                return obj
-            end
-
-            -- Label
-            function Section:CreateLabel(lOpts)
-                lOpts = typeof(lOpts) == "string" and { Text = lOpts } or (lOpts or {})
-                local Lbl = Create("TextLabel", {
-                    Size = UDim2.new(1, 0, 0, 20),
-                    BackgroundTransparency = 1,
-                    Font = lOpts.Bold and Enum.Font.GothamBold or Enum.Font.Gotham,
-                    TextSize = lOpts.Size or 13,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Text = lOpts.Text or "Label",
-                    Parent = SecFrame
-                })
-                if lOpts.Color then Lbl.TextColor3 = lOpts.Color else BindTheme(Lbl, "TextColor3", lOpts.Bold and "Text" or "SubText") end
-                RegisterSearchable(Lbl, Lbl.Text)
-                local obj = {}
-                function obj:Set(text, color) Lbl.Text = tostring(text) if color then Lbl.TextColor3 = color end end
-                function obj:SetVisible(v) Lbl.Visible = v end
-                return obj
-            end
-
-            -- Paragraph
-            function Section:CreateParagraph(pOpts)
-                pOpts = pOpts or {}
-                local Card = Create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = SecFrame })
-                BindTheme(Card, "BackgroundColor3", "Card")
-                AddCorner(Card, 8)
-                AddPadding(Card, 10, 12, 10, 12)
-                Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = Card })
-                RegisterSearchable(Card, (pOpts.Title or "") .. " " .. (pOpts.Content or ""))
-
-                local Title = Create("TextLabel", {
-                    Size = UDim2.new(1, 0, 0, 18),
-                    BackgroundTransparency = 1,
-                    Font = Enum.Font.GothamBold,
-                    TextSize = 13,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Text = pOpts.Title or "Information",
-                    Parent = Card
-                })
-                BindTheme(Title, "TextColor3", "Text")
-
-                local BodyLbl = Create("TextLabel", {
-                    Size = UDim2.new(1, 0, 0, 0),
-                    AutomaticSize = Enum.AutomaticSize.Y,
-                    BackgroundTransparency = 1,
-                    Font = Enum.Font.Gotham,
-                    TextSize = 12,
-                    TextWrapped = true,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    Text = pOpts.Content or "",
-                    Parent = Card
-                })
-                BindTheme(BodyLbl, "TextColor3", "SubText")
-
-                local obj = {}
-                function obj:Set(nt, nc) if nt then Title.Text = nt end if nc then BodyLbl.Text = nc end end
-                function obj:SetVisible(v) Card.Visible = v end
-                return obj
-            end
-
-            -- Divider
-            function Section:CreateDivider(dOpts)
-                dOpts = typeof(dOpts) == "string" and { Text = dOpts } or (dOpts or {})
-                local Wrap = Create("Frame", { Size = UDim2.new(1, 0, 0, dOpts.Text and 20 or 10), BackgroundTransparency = 1, Parent = SecFrame })
-                local Line = Create("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0.5, 0), BorderSizePixel = 0, Parent = Wrap })
-                BindTheme(Line, "BackgroundColor3", "Border")
-                if dOpts.Text and dOpts.Text ~= "" then
-                    local Tag = Create("TextLabel", {
-                        Size = UDim2.new(0, 0, 1, 0),
-                        AutomaticSize = Enum.AutomaticSize.X,
-                        Position = UDim2.new(0.5, 0, 0, 0),
-                        AnchorPoint = Vector2.new(0.5, 0),
-                        Font = Enum.Font.GothamMedium,
-                        TextSize = 11,
-                        Text = "  " .. dOpts.Text .. "  ",
-                        Parent = Wrap
-                    })
-                    BindTheme(Tag, "BackgroundColor3", "Surface")
-                    BindTheme(Tag, "TextColor3", "MutedText")
-                end
-                return Wrap
-            end
-
-            -- Image
-            function Section:CreateImage(iOpts)
-                iOpts = iOpts or {}
-                local h = iOpts.Height or 100
-                local resolved = Compat.ResolveAsset(iOpts.Image or "")
-                local Card = Create("Frame", { Size = UDim2.new(1, 0, 0, h + 12), Parent = SecFrame })
-                BindTheme(Card, "BackgroundColor3", "Card")
-                AddCorner(Card, 8)
-                AddPadding(Card, 6)
-                RegisterSearchable(Card, iOpts.Name or "Image")
-
-                local Img = Create("ImageLabel", {
-                    Size = UDim2.new(1, 0, 1, 0),
-                    BackgroundTransparency = 1,
-                    ScaleType = iOpts.ScaleType or Enum.ScaleType.Fit,
-                    Image = resolved,
-                    Parent = Card
-                })
-                AddCorner(Img, 6)
-
-                local obj = {}
-                function obj:SetImage(src) Img.Image = Compat.ResolveAsset(src) end
-                function obj:SetVisible(v) Card.Visible = v end
-                return obj
+                return Container
             end
 
             return Section
@@ -2224,86 +1775,80 @@ function Nova:CreateWindow(opts)
 end
 
 --// ====================================================================
---// 6. AUTO-LAUNCH DEMO (WITH LIVE LOGGING)
+--// 7. LAUNCH DEMO
 --// ====================================================================
-local okRun, errRun = xpcall(function()
-    Log("RUN", "Creating Nova UI Window...")
+local ok, err = xpcall(function()
     local Window = Nova:CreateWindow({
         Title = "Nova UI",
-        Subtitle = "Premium Interface",
-        Theme = "Dark",
-        Size = Vector2.new(580, 320)
+        Subtitle = "Luxury Edition",
+        Theme = "Obsidian",
+        Size = Vector2.new(560, 316)
     })
 
-    local MainTab = Window:CreateTab({ Name = "Overview", Icon = "home" })
-    local ControlsTab = Window:CreateTab({ Name = "Controls", Icon = "sliders" })
-    local ThemeTab = Window:CreateTab({ Name = "Themes", Icon = "palette" })
+    local HomeTab = Window:CreateTab({ Name = "Overview" })
+    local CtrlTab = Window:CreateTab({ Name = "Controls" })
+    local ThemeTab = Window:CreateTab({ Name = "Appearance" })
 
-    local InfoSec = MainTab:CreateSection({ Name = "Welcome" })
-    InfoSec:CreateParagraph({
-        Title = "Nova UI v" .. Nova.Version,
-        Content = "الواجهة تعمل الآن بنجاح! يمكنك سحب النافذة أو استخدام الزر العائم (N) لإخفائها وإظهارها في أي وقت."
+    local WelcomeSec = HomeTab:CreateSection({ Name = "Dashboard" })
+    WelcomeSec:CreateParagraph({
+        Title = "Nova UI v2.0",
+        Content = "تصميم محدث بحدود متدرجة، أيقونات هندسية نظيفة، وتوافق كامل مع شاشات اللمس."
     })
-
-    InfoSec:CreateButton({
-        Name = "Test Notification",
-        Description = "تجربة نظام الإشعارات",
+    WelcomeSec:CreateButton({
+        Name = "Send Notification",
+        Description = "عرض إشعار جانبي متدرج",
         Style = "Accent",
         Callback = function()
-            Nova:Notify({ Title = "Nova UI", Description = "Notification works!", Type = "Success", Duration = 3 })
+            Nova:Notify({ Title = "Nova UI v2.0", Description = "Everything looks crisp!", Type = "Success" })
         end
     })
-
-    InfoSec:CreateButton({
-        Name = "Test Toast",
+    WelcomeSec:CreateButton({
+        Name = "Show Toast Pill",
         Style = "Secondary",
         Callback = function()
-            Nova:Toast({ Message = "Toast message displayed!", Duration = 2 })
+            Nova:Toast({ Message = "Saved successfully!" })
         end
     })
 
-    local CtrlSec = ControlsTab:CreateSection({ Name = "Interactive" })
+    local CtrlSec = CtrlTab:CreateSection({ Name = "Interactive" })
     CtrlSec:CreateToggle({
-        Name = "Example Toggle",
-        Flag = "ExToggle",
+        Name = "Enable Feature",
         Default = true,
-        Callback = function(v) Window:SetStatus("Toggle: " .. tostring(v)) end
+        Callback = function(v) Window:SetStatus("Feature: " .. tostring(v)) end
     })
     CtrlSec:CreateSlider({
-        Name = "Example Slider",
-        Flag = "ExSlider",
-        Min = 0, Max = 100, Default = 50,
-        Callback = function(v) Window:SetStatus("Slider: " .. tostring(v)) end
+        Name = "Intensity",
+        Min = 0, Max = 100, Default = 65, Suffix = "%",
+        Callback = function(v) Window:SetStatus("Intensity: " .. tostring(v) .. "%") end
     })
     CtrlSec:CreateDropdown({
-        Name = "Example Dropdown",
-        Flag = "ExDrop",
-        Options = { "Option 1", "Option 2", "Option 3" },
-        Default = "Option 1",
-        Callback = function(v) Nova:Toast({ Message = "Selected: " .. v }) end
+        Name = "Preset Mode",
+        Options = { "Balanced", "Performance", "Minimal" },
+        Default = "Balanced",
+        Callback = function(v) Nova:Toast({ Message = "Preset: " .. v }) end
     })
     CtrlSec:CreateTextbox({
-        Name = "Example Input",
+        Name = "Custom Label",
         Placeholder = "Type here...",
-        Callback = function(txt) Nova:Toast({ Message = "Input: " .. txt }) end
+        Callback = function(txt) Window:SetStatus("Label: " .. txt) end
     })
 
-    local ThemeSec = ThemeTab:CreateSection({ Name = "Appearance" })
+    local ThemeSec = ThemeTab:CreateSection({ Name = "Theme & Colors" })
     ThemeSec:CreateDropdown({
         Name = "Theme",
-        Options = { "Dark", "Midnight", "Crimson", "Light" },
-        Default = "Dark",
+        Options = { "Obsidian", "Midnight", "Crimson", "Light" },
+        Default = "Obsidian",
         Callback = function(th) Nova:SetTheme(th) end
     })
     ThemeSec:CreateColorPicker({
         Name = "Accent Color",
-        Default = Color3.fromRGB(124, 92, 255),
-        Callback = function(col) Nova:SetAccent(col) end
+        Default = Color3.fromRGB(130, 95, 255),
+        Callback = function(c) Nova:SetAccent(c) end
     })
 
-    Log("SUCCESS", "Nova UI Window & Demo launched successfully!")
+    Log("SUCCESS", "Nova UI v2.0 launched!")
 end, debug.traceback)
 
-if not okRun then
-    Log("ERROR", "Failed to launch Nova UI:\n" .. tostring(errRun))
+if not ok then
+    Log("ERROR", tostring(err))
 end
